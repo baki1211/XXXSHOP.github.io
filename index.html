@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>XXX SHOP — Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+  :root{
+    --bg0:#07101a; --bg1:#0b1620; --accent:#69a9ff; --accent2:#4dc6ff;
+    --card: rgba(255,255,255,0.03); --muted:#9fb6cf; --radius:12px; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter,system-ui,Arial; color:#e7f6ff;
+    background: linear-gradient(180deg,var(--bg0),var(--bg1));
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+  #app{max-width:1200px;margin:18px auto;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(2,6,12,0.6);border:1px solid rgba(255,255,255,0.02)}
+  header{
+    display:flex;align-items:center;gap:12px;padding:12px 18px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);
+  }
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:#052733;font-weight:800}
+  .title{font-weight:800;font-size:18px}
+  .search{flex:1;display:flex;justify-content:center}
+  .search input{width:100%;max-width:680px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;font-weight:600;outline:none}
+  .top-actions{display:flex;gap:8px;align-items:center}
+  button{cursor:pointer;border-radius:10px;padding:8px 12px;border:none;font-weight:700}
+  .btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent2));color:#052733;box-shadow:0 12px 36px rgba(77,198,255,0.12)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.03)}
+  .main{display:grid;grid-template-columns:84px 1fr 320px;gap:18px;padding:20px;align-items:start}
+  nav.side{padding-top:6px}
+  nav.side a{display:block;width:56px;height:56px;border-radius:12px;text-align:center;line-height:56px;color:var(--muted);text-decoration:none;border:1px solid rgba(255,255,255,0.02);margin-bottom:10px}
+  nav.side a.active{background:linear-gradient(180deg, rgba(77,198,255,0.06), rgba(77,198,255,0.02));color:#eaffff;transform:translateX(6px)}
+  .content{min-height:60vh}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.02)}
+  .hero{display:flex;gap:18px;align-items:stretch}
+  .hero .left{flex:1}
+  .banner{width:420px;border-radius:12px;padding:16px;background:linear-gradient(135deg, rgba(77,198,255,0.06), rgba(77,198,255,0.02))}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.02);color:var(--muted);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .listing{border-radius:12px;overflow:hidden;transition:transform .18s,box-shadow .18s}
+  .listing:hover{transform:translateY(-8px);box-shadow:0 22px 60px rgba(2,6,12,0.6)}
+  .thumb{height:140px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005))}
+  .body{padding:12px}
+  .muted{color:var(--muted)}
+  .footer{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+  input,textarea,select{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px;border-radius:8px;color:inherit;outline:none}
+  .profile{display:flex;gap:12px;align-items:center}
+  .profile img{width:84px;height:84px;border-radius:12px;object-fit:cover}
+  .floaty{animation:floaty 4s ease-in-out infinite}
+  @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+  .hidden{display:none}
+  /* small responsive */
+  @media (max-width:1100px){
+    .main{grid-template-columns: 64px 1fr}
+    .banner{display:none}
+  }
+  @media (max-width:640px){header{flex-direction:column;align-items:stretch}.main{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">X</div>
+      <div class="title">XXX <span style="color:var(--accent2)">SHOP</span></div>
+      <div class="search"><input id="searchInput" placeholder="Ürün, oyun veya satıcı ara..." /></div>
+      <div class="top-actions">
+        <button id="btnListings" class="btn-ghost">İlanlar</button>
+        <button id="btnAdd" class="btn-primary">İlan Ekle</button>
+        <button id="btnCart" class="btn-ghost">Sepet (<span id="cartCount">0</span>)</button>
+        <div id="authArea"></div>
+      </div>
+    </header>
+
+    <div class="main">
+      <nav class="side">
+        <a data-view="home" class="active" title="Ana">🏠</a>
+        <a data-view="listings" title="İlanlar">🧾</a>
+        <a data-view="add" title="İlan Ekle">➕</a>
+        <a data-view="cart" title="Sepet">🛒</a>
+        <a data-view="profile" title="Profil">👤</a>
+      </nav>
+
+      <section class="content">
+        <!-- HOME -->
+        <div id="view-home">
+          <div class="hero card">
+            <div class="left">
+              <h1 style="margin:0">Evrenin Kainatının En İyi Pazaryeri</h1>
+              <p class="muted" style="margin:6px 0 12px 0">Enerjik animasyonlar, hızlı arayüz, ilan ekleme & demo ödeme.</p>
+              <div>
+                <button id="ctaBrowse" class="btn-ghost">İlanlara Gözat</button>
+                <button id="ctaAddHero" class="btn-primary">Hemen İlan Ekle</button>
+              </div>
+              <div class="chips" id="chipRow"></div>
+            </div>
+            <div class="banner floaty card">
+              <div style="font-weight:800">Yeni Kampanya: NANOGÜÇ</div>
+              <div class="muted" style="margin-top:8px">Sınırlı süreli tanıtım — demo.</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <h3 style="margin:0 0 10px 0">Popüler İlanlar</h3>
+            <div id="homeGrid" class="grid"></div>
+          </div>
+        </div>
+
+        <!-- LISTINGS -->
+        <div id="view-listings" class="hidden">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+            <h2 style="margin:0">Tüm İlanlar</h2>
+            <div class="muted">Toplam: <span id="totalListings">0</span></div>
+          </div>
+          <div id="listGrid" class="grid" style="margin-top:14px"></div>
+        </div>
+
+        <!-- ADD -->
+        <div id="view-add" class="hidden">
+          <div class="card">
+            <h2 style="margin-top:0">İlan Ekle — Platform seç</h2>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn-ghost platform" data-p="Valorant">Valorant</button>
+              <button class="btn-ghost platform" data-p="Roblox">Roblox</button>
+              <button class="btn-ghost platform" data-p="Steam">Steam</button>
+              <button class="btn-ghost platform" data-p="Diğer">Diğer</button>
+            </div>
+          </div>
+
+          <div id="addCard" class="card hidden">
+            <h3>İlan Bilgileri — <span id="selectedPlatform" style="color:var(--accent)"></span></h3>
+            <form id="addForm">
+              <div style="display:flex;gap:8px">
+                <div style="flex:1">
+                  <label>İlan Başlığı</label><br>
+                  <input id="title" required />
+                </div>
+                <div style="width:160px">
+                  <label>Fiyat (TL)</label><br>
+                  <input id="price" type="number" min="1" />
+                </div>
+              </div>
+              <div style="margin-top:8px">
+                <label>Açıklama</label><br>
+                <textarea id="desc" rows="4"></textarea>
+              </div>
+              <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:8px">
+                <button type="button" id="previewBtn" class="btn-ghost">Önizle</button>
+                <button type="submit" class="btn-primary">İlan Oluştur</button>
+              </div>
+            </form>
+            <div id="previewBox" class="card hidden" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <!-- CART -->
+        <div id="view-cart" class="hidden">
+          <h2>Sepet</h2>
+          <div id="cartArea" class="card" style="margin-top:12px"></div>
+        </div>
+
+        <!-- PROFILE -->
+        <div id="view-profile" class="hidden">
+          <h2>Profil</h2>
+          <div id="profileCard" class="card" style="margin-top:12px"></div>
+          <div class="card" style="margin-top:12px">
+            <h3>Profilini Özelleştir</h3>
+            <label>Profil Foto URL</label><br>
+            <input id="pfPhoto" /><br><br>
+            <label>Hakkımda</label><br>
+            <textarea id="pfAbout" rows="3"></textarea><br><br>
+            <label>Bakiye (TL)</label><br>
+            <input id="pfBalance" type="number" /><br><br>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button id="saveProfile" class="btn-primary">Kaydet</button>
+              <button id="logoutBtn" class="btn-ghost">Çıkış Yap</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOGIN -->
+        <div id="view-login" class="hidden">
+          <div class="card" style="max-width:640px;margin:auto">
+            <h2>Giriş / Kayıt</h2>
+            <form id="authForm">
+              <label>Kullanıcı adı</label><br>
+              <input id="authUsername" required /><br><br>
+              <label>Şifre</label><br>
+              <input id="authPassword" type="password" required /><br><br>
+              <label><input id="isRegister" type="checkbox"> Hesap oluştur</label><br><br>
+              <div style="display:flex;justify-content:flex-end">
+                <button type="submit" class="btn-primary">Giriş / Kayıt</button>
+              </div>
+            </form>
+            <div id="authMsg" class="muted" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- PAYMENT -->
+        <div id="view-payment" class="hidden">
+          <div class="card" style="max-width:640px;margin:auto">
+            <h2>Ödeme</h2>
+            <p class="muted">Ödeme entegrasyonu demo — <strong>Yapım Aşamasında</strong></p>
+            <div style="display:flex;justify-content:flex-end"><button id="backToCart" class="btn-ghost">Sepete Dön</button></div>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h4 style="margin:0 0 8px 0">Hızlı İşlemler</h4>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button id="quickAdd" class="btn-primary">+ İlan Ver</button>
+            <a href="admin.html" style="text-decoration:none"><button class="btn-ghost">Admin Panel</button></a>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4 style="margin:0 0 8px 0">Bilgi</h4>
+          <p class="muted" style="margin:0">Tüm veriler demo amaçlı tarayıcıda saklanır. Ödeme devrede değil.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer card">
+      XXX SHOP — Demo • Yapım Aşamasında • Tüm veriler tarayıcıda saklanır
+    </footer>
+  </div>
+
+<script>
+/* index.js — demo SPA (localStorage kullanır, anahtarlar: xxx_users, xxx_current, xxx_listings, xxx_cart) */
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const uid = (p='') => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+const Storage = {
+  users(){ return JSON.parse(localStorage.getItem('xxx_users')||'[]') },
+  saveUsers(u){ localStorage.setItem('xxx_users', JSON.stringify(u)) },
+  current(){ return JSON.parse(localStorage.getItem('xxx_current')||'null') },
+  setCurrent(u){ localStorage.setItem('xxx_current', JSON.stringify(u)) },
+  removeCurrent(){ localStorage.removeItem('xxx_current') },
+  listings(){ return JSON.parse(localStorage.getItem('xxx_listings')||'[]') },
+  saveListings(l){ localStorage.setItem('xxx_listings', JSON.stringify(l)) },
+  cart(){ return JSON.parse(localStorage.getItem('xxx_cart')||'[]') },
+  saveCart(c){ localStorage.setItem('xxx_cart', JSON.stringify(c)) }
+};
+
+/* demo seed */
+if(Storage.listings().length === 0){
+  Storage.saveListings([
+    { id:'l1', title:'Valorant Nanogüç Random', price:120, platform:'Valorant', delivery:'3 Saat', desc:'Hızlı teslim, garanti yok.', image:'', owner:'system' },
+    { id:'l2', title:'Roblox 1000 Robux', price:45, platform:'Roblox', delivery:'1 Saat', desc:'Güvenli teslim.', image:'', owner:'system' },
+    { id:'l3', title:'Steam Kod 50₺', price:50, platform:'Steam', delivery:'24 Saat', desc:'Hediye kodu.', image:'', owner:'system' }
+  ]);
+}
+if(Storage.users().length === 0){
+  Storage.saveUsers([
+    { username:'demoUser', password:'demo123', photo:'', about:'Ben bir demo kullanıcıyım.', balance: 0, joined: new Date().toLocaleString() }
+  ]);
+}
+
+/* Views */
+const views = {
+  home: $('#view-home'),
+  listings: $('#view-listings'),
+  add: $('#view-add'),
+  cart: $('#view-cart'),
+  profile: $('#view-profile'),
+  login: $('#view-login'),
+  payment: $('#view-payment')
+};
+function show(v){
+  Object.values(views).forEach(x=>x.classList.add('hidden'));
+  views[v].classList.remove('hidden');
+  // nav active
+  $$('[data-view]').forEach(a=>a.classList.remove('active'));
+  const nav = $$('[data-view]').find(n=>n.dataset.view===v);
+  if(nav) nav.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* Auth UI */
+const authArea = $('#authArea');
+function renderAuth(){
+  const cur = Storage.current();
+  if(cur){
+    authArea.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><img src="${cur.photo||'https://via.placeholder.com/36/6da9ff/052733?text=U'}" style="width:36px;height:36px;border-radius:8px"><strong>${cur.username}</strong><button id="openProfile" class="btn-ghost">Profil</button></div>`;
+    $('#openProfile').onclick = ()=> show('profile');
+  } else {
+    authArea.innerHTML = `<button id="openLogin" class="btn-primary">Giriş / Kayıt</button>`;
+    $('#openLogin').onclick = ()=> show('login');
+  }
+}
+renderAuth();
+
+/* chips */
+const chips = ['Tümü','Valorant','Roblox','Pubg Mobile','Steam','Minecraft','Diğer'];
+const chipRow = $('#chipRow');
+chips.forEach(c=>{
+  const d = document.createElement('div'); d.className='chip'; d.textContent=c; d.onclick=()=>{ if(c==='Tümü') renderList(); else renderList(c.toLowerCase()); show('listings'); }; chipRow.appendChild(d);
+});
+
+/* render lists */
+function createCard(l){
+  const el = document.createElement('div'); el.className='listing card';
+  el.innerHTML = `<div class="thumb">${ l.image ? '<img src="'+l.image+'" style="max-height:120px;object-fit:cover;width:100%">' : '<div style="text-align:center"><div style="font-weight:800">'+l.platform+'</div><div class="muted">'+l.title+'</div></div>' }</div>
+  <div class="body"><h3 style="margin:0">${l.title}</h3><div class="muted" style="margin-top:8px">${l.desc||''}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><div class="muted">${l.delivery}</div><div style="font-weight:900;color:var(--accent)">${l.price} ₺</div></div>
+  <div style="display:flex;gap:8px;margin-top:8px;justify-content:space-between"><div><button class="btn-ghost" data-det="${l.id}">Detay</button></div><div><button class="btn-primary" data-buy="${l.id}">Sepete Ekle</button></div></div></div>`;
+  el.querySelector('[data-buy]').onclick = ()=> { addToCart(l.id); };
+  el.querySelector('[data-det]').onclick = ()=> { openDetail(l.id); };
+  return el;
+}
+function renderList(filter=null, q=''){
+  const grid = $('#listGrid');
+  const homeGrid = $('#homeGrid');
+  const all = Storage.listings().slice().reverse();
+  const filtered = all.filter(x=>{
+    if(filter && filter!=='tümü'){ if(!x.platform) return false; if(x.platform.toLowerCase() !== filter.toLowerCase()) return false; }
+    if(q){ const hay = (x.title + ' ' + (x.desc||'') + ' ' + x.platform).toLowerCase(); return hay.includes(q); }
+    return true;
+  });
+  $('#totalListings').textContent = filtered.length;
+  grid.innerHTML=''; homeGrid.innerHTML='';
+  filtered.forEach(l=> grid.appendChild(createCard(l)));
+  filtered.slice(0,6).forEach(l=> homeGrid.appendChild(createCard(l)));
+}
+renderList();
+
+/* open detail */
+function openDetail(id){
+  const l = Storage.listings().find(x=>x.id===id);
+  if(!l) return alert('İlan bulunamadı');
+  if(confirm(`${l.title}\n\nPlatform: ${l.platform}\nFiyat: ${l.price} ₺\nTeslim: ${l.delivery}\n\nSepete eklemek ister misin?`)) addToCart(id);
+}
+
+/* cart */
+function addToCart(id){
+  const cur = Storage.current();
+  if(!cur){ alert('Sepet için giriş yapmalısın.'); show('login'); return; }
+  const cart = Storage.cart(); const listing = Storage.listings().find(l=>l.id===id);
+  cart.push({ id: uid('c'), listingId: id, title: listing.title, price: listing.price });
+  Storage.saveCart(cart);
+  renderCart(); updateCartCount();
+  alert('Sepete eklendi');
+}
+function renderCart(){
+  const area = $('#cartArea'); const cart = Storage.cart();
+  if(cart.length===0){ area.innerHTML='<div class="muted">Sepetiniz boş.</div>'; return; }
+  let total=0; area.innerHTML='';
+  cart.forEach(ci=>{
+    const l = Storage.listings().find(x=>x.id===ci.listingId)||{};
+    total+=ci.price;
+    const row = document.createElement('div'); row.style.display='flex'; row.style.justifyContent='space-between'; row.style.alignItems='center'; row.style.padding='8px 0'; row.style.borderBottom='1px dashed rgba(255,255,255,0.02)';
+    row.innerHTML=`<div><strong>${ci.title}</strong><div class="muted">${l.platform||''}</div></div><div style="display:flex;gap:8px;align-items:center"><div style="font-weight:800">${ci.price} ₺</div><button class="btn-ghost" data-rem="${ci.id}">Sil</button></div>`;
+    area.appendChild(row);
+  });
+  const footer = document.createElement('div'); footer.style.display='flex'; footer.style.justifyContent='space-between'; footer.style.marginTop='12px'; footer.innerHTML=`<div class="muted">Toplam</div><div style="font-weight:900">${total} ₺</div>`;
+  const actions = document.createElement('div'); actions.style.display='flex'; actions.style.justifyContent='flex-end'; actions.style.marginTop='12px'; actions.innerHTML=`<button id="checkoutBtn" class="btn-primary">Ödeme</button>`;
+  area.appendChild(footer); area.appendChild(actions);
+  area.querySelectorAll('[data-rem]').forEach(b=> b.onclick = ()=>{
+    const id = b.dataset.rem; const nc = Storage.cart().filter(x=>x.id!==id); Storage.saveCart(nc); renderCart(); updateCartCount();
+  });
+  $('#checkoutBtn').onclick = ()=> show('payment');
+}
+function updateCartCount(){ $('#cartCount').textContent = Storage.cart().length; }
+updateCartCount();
+$('#backToCart').onclick = ()=> show('cart');
+
+/* Auth */
+$('#authForm').onsubmit = (e)=> {
+  e.preventDefault();
+  const u = $('#authUsername').value.trim(), p = $('#authPassword').value, reg = $('#isRegister').checked;
+  const users = Storage.users();
+  if(reg){
+    if(users.find(x=>x.username.toLowerCase()===u.toLowerCase())){ $('#authMsg').textContent='Kullanıcı adı alınmış.'; return; }
+    const nu = { username:u, password:p, photo:'', about:'', balance:0, joined: new Date().toLocaleString() };
+    users.push(nu); Storage.saveUsers(users); Storage.setCurrent(nu); renderAuth(); show('home'); $('#authForm').reset();
+  } else {
+    const found = users.find(x=>x.username.toLowerCase()===u.toLowerCase() && x.password===p);
+    if(!found){ $('#authMsg').textContent='Kullanıcı bulunamadı veya şifre yanlış.'; return; }
+    Storage.setCurrent(found); renderAuth(); show('home'); $('#authForm').reset();
+  }
+};
+
+/* profile */
+function renderProfileCard(){
+  const cur = Storage.current(); if(!cur){ show('login'); return; }
+  $('#profileCard').innerHTML = `<div class="profile card"><img src="${cur.photo||'https://via.placeholder.com/84/6da9ff/052733?text=U'}"><div><h3 style="margin:0">${cur.username}</h3><div class="muted">Üyelik: ${cur.joined||'—'}</div><div style="margin-top:8px;color:var(--accent);font-weight:800">${(cur.balance||0).toFixed(2)} ₺</div></div></div>`;
+  $('#pfPhoto').value = cur.photo||''; $('#pfAbout').value = cur.about||''; $('#pfBalance').value = cur.balance||0;
+}
+$('#saveProfile').onclick = ()=> {
+  const cur = Storage.current(); if(!cur) return show('login');
+  const users = Storage.users(); const idx = users.findIndex(u=>u.username===cur.username);
+  users[idx].photo = $('#pfPhoto').value.trim(); users[idx].about = $('#pfAbout').value.trim(); users[idx].balance = Number($('#pfBalance').value)||0;
+  Storage.saveUsers(users); Storage.setCurrent(users[idx]); renderAuth(); renderProfileCard(); alert('Profil kaydedildi');
+}
+$('#logoutBtn').onclick = ()=> { Storage.removeCurrent(); renderAuth(); updateCartCount(); show('login'); };
+
+/* add listing flow */
+let chosenPlatform = null;
+$$('.platform').forEach(b=> b.onclick = ()=> { chosenPlatform = b.dataset.p; $('#selectedPlatform').textContent = chosenPlatform; $('#addCard').classList.remove('hidden'); });
+$('#previewBtn').onclick = ()=> {
+  const title = $('#title').value || '(başlık yok)', price = Number($('#price').value)||0, desc = $('#desc').value||'';
+  const pr = $('#previewBox'); pr.classList.remove('hidden'); pr.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${title}</strong><div class="muted">${chosenPlatform||'Diğer'}</div></div><div style="font-weight:900;color:var(--accent)">${price} ₺</div></div><p class="muted" style="margin-top:8px">${desc}</p>`;
+};
+$('#addForm').onsubmit = (e)=>{ e.preventDefault(); if(!Storage.current()){ alert('İlan için giriş yapmalısın'); show('login'); return; } const title=$('#title').value.trim(), price=Number($('#price').value)||0, desc=$('#desc').value.trim(); const newL = { id: uid('l'), title, price, platform: chosenPlatform||'Diğer', delivery:'Hemen', desc, image:'', owner: Storage.current().username }; const all = Storage.listings(); all.push(newL); Storage.saveListings(all); alert('İlan oluşturuldu'); $('#addForm').reset(); $('#addCard').classList.add('hidden'); renderList(); show('listings'); };
+
+/* search */
+$('#searchInput').addEventListener('input', e=> {
+  const q = e.target.value.trim().toLowerCase(); if(!q) renderList(); else renderList(null,q);
+});
+
+/* open initial view */
+if(Storage.current()) { renderProfileCard(); show('home'); } else { show('login'); }
+
+/* quick actions */
+$('#btnListings').onclick = ()=> { renderList(); show('listings'); };
+$('#btnAdd').onclick = ()=> { if(!Storage.current()){ show('login'); return; } show('add'); };
+$('#btnCart').onclick = ()=> { renderCart(); show('cart'); };
+$('#ctaBrowse').onclick = ()=> { renderList(); show('listings'); };
+$('#ctaAddHero').onclick = ()=> { if(!Storage.current()){ show('login'); return; } show('add'); };
+$('#quickAdd').onclick = ()=> { if(!Storage.current()){ show('login'); return; } show('add'); };
+
+/* update listings initially */
+renderList();
+updateCartCount();
+
+</script>
+</body>
+</html>
+s

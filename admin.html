@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>XXX SHOP — Admin Panel (Enerjik)</title>
+  <meta name="color-scheme" content="dark">
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+  /* ---------- THEME & LAYOUT ---------- */
+  :root{
+    --bg-0:#040b12;
+    --bg-1:#071227;
+    --panel:#0e1b2b;
+    --card: rgba(255,255,255,0.03);
+    --muted:#9fb6cf;
+    --accent:#69a9ff;
+    --accent-2:#4dc6ff;
+    --ok:#4bd37b;
+    --danger:#ff6b6b;
+    --glass: rgba(255,255,255,0.03);
+    --radius:12px;
+    --shadow: 0 18px 50px rgba(2,6,12,0.7);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: linear-gradient(180deg,var(--bg-0),var(--bg-1));
+    color:#e7f6ff;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    overflow:hidden;
+  }
+
+  /* canvas background sits behind everything */
+  #bgCanvas{
+    position:fixed; left:0; top:0; width:100%; height:100%; z-index:0; pointer-events:none;
+  }
+
+  .wrap{
+    position:relative; z-index:2;
+    max-width:1200px; margin:26px auto; border-radius:14px; overflow:hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,0.012), transparent);
+    box-shadow: var(--shadow); border:1px solid rgba(255,255,255,0.02);
+  }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.02);
+    background: linear-gradient(180deg, rgba(77,198,255,0.02), transparent);
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .brand .logo{
+    width:48px; height:48px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(135deg,var(--accent),var(--accent-2)); color:#052733; font-weight:900; font-size:18px;
+    box-shadow: 0 8px 28px rgba(77,198,255,0.08);
+  }
+  .brand .title{font-weight:800}
+  .brand .subtitle{color:var(--muted); font-size:13px}
+
+  header .rightBtns{display:flex;gap:8px; align-items:center}
+  .btn{
+    border: none; padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:800; font-size:14px;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{ transform: translateY(1px) }
+  .btn.primary{ background: linear-gradient(180deg,var(--accent),var(--accent-2)); color:#052733; box-shadow: 0 12px 36px rgba(77,198,255,0.12) }
+  .btn.ghost{ background: transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.03) }
+
+  /* content */
+  .container{ display:grid; grid-template-columns: 380px 1fr 360px; gap:16px; padding:20px; align-items:start; min-height:68vh }
+  .panel{ background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:14px; border-radius:12px; border:1px solid rgba(255,255,255,0.02); box-shadow: 0 6px 20px rgba(2,6,12,0.4) }
+
+  /* LOGIN CARD center screen when not authed */
+  .loginFull{
+    display:flex; align-items:center; justify-content:center; min-height:520px; padding:40px;
+  }
+  .loginCard{ width:760px; display:flex; gap:16px; border-radius:14px; padding:18px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.02) }
+  .loginLeft{ flex:1; display:flex; flex-direction:column; gap:10px }
+  .loginRight{ width:320px; display:flex; flex-direction:column; gap:12px; align-items:center }
+  .hint{ color:var(--muted); font-size:13px }
+
+  input[type="text"], input[type="password"]{
+    width:100%; padding:10px 12px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.03); color:inherit; outline:none; font-weight:700;
+  }
+
+  /* Two-column left menu (categories) */
+  .leftMenu{ display:flex; gap:8px; flex-direction:column }
+  .menuBtn{ display:flex; gap:12px; align-items:center; padding:10px 12px; border-radius:10px; cursor:pointer; border:1px solid rgba(255,255,255,0.02); background:transparent; color:var(--muted); font-weight:800; transition: all .12s }
+  .menuBtn.active{ background: linear-gradient(180deg, rgba(77,198,255,0.06), rgba(77,198,255,0.02)); color:#eaffff; transform: translateX(6px); box-shadow: 0 10px 30px rgba(2,6,12,0.45) }
+  .menuTitle{ font-size:13px; color:var(--muted); margin-bottom:6px }
+
+  /* list area */
+  .searchRow{ display:flex; gap:8px; align-items:center; margin-bottom:12px }
+  .searchRow input{ flex:1; padding:10px 12px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.03); color:inherit; outline:none; font-weight:700 }
+  .list{ max-height:56vh; overflow:auto; border-radius:10px; padding:8px; background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border:1px solid rgba(255,255,255,0.02) }
+  .userItem{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; border-radius:8px; margin-bottom:8px; background:rgba(255,255,255,0.006); cursor:pointer; transition: all .12s }
+  .userItem:hover{ transform: translateX(6px); box-shadow: 0 10px 30px rgba(2,6,12,0.35) }
+  .userMeta{ display:flex; gap:10px; align-items:center }
+  .avatar{ width:46px; height:46px; border-radius:8px; background: linear-gradient(135deg,var(--accent),var(--accent-2)); display:flex; align-items:center; justify-content:center; color:#052733; font-weight:900; }
+  .uName{ font-weight:800 }
+  .uSmall{ font-size:13px; color:var(--muted) }
+
+  /* disabled list compact */
+  .disabledList{ margin-top:12px; padding:10px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.008), transparent); border:1px solid rgba(255,255,255,0.02) }
+  .disabledRow{ display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:8px; margin-bottom:8px; background:rgba(255,255,255,0.006) }
+
+  /* detail panel */
+  .detailHeader{ display:flex; gap:12px; align-items:center; margin-bottom:12px }
+  .detailHeader img{ width:80px; height:80px; border-radius:12px; object-fit:cover; border:1px solid rgba(255,255,255,0.03) }
+  .detailTags{ display:flex; gap:8px; margin-top:8px }
+  .tag{ padding:6px 8px; border-radius:999px; background:rgba(255,255,255,0.02); color:var(--muted); font-weight:800; font-size:13px }
+
+  .detailBox{ min-height:240px; display:flex; flex-direction:column; gap:10px; }
+
+  /* small text helpers */
+  .mutedSmall{ color:var(--muted); font-size:13px }
+  .danger{ color:var(--danger) }
+
+  /* animation classes */
+  .fadeIn{ animation: fadeIn .28s ease-out both }
+  .slideInRight{ animation: slideInRight .28s cubic-bezier(.2,.9,.2,1) both }
+  @keyframes fadeIn{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  @keyframes slideInRight{ from{opacity:0; transform:translateX(36px)} to{opacity:1; transform:none} }
+
+  /* login -> panel animation */
+  .panelReveal{ transform-origin: top center; animation: panelOpen .65s cubic-bezier(.16,.9,.2,1); }
+  @keyframes panelOpen{ 0%{ opacity:0; transform: scale(.98) translateY(12px) } 60%{ transform: scale(1.01) translateY(-6px) } 100%{ opacity:1; transform: scale(1) translateY(0) } }
+
+  /* responsive */
+  @media (max-width:1100px){
+    .container{ grid-template-columns: 1fr; padding:12px; }
+    .wrap{ margin:12px; }
+    .loginCard{ width:100%; flex-direction:column }
+    .panel{ padding:12px }
+    .detailHeader img{ width:64px; height:64px }
+  }
+
+  </style>
+</head>
+<body>
+  <!-- animated canvas background -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="wrap" id="appWrap">
+    <header>
+      <div class="brand">
+        <div class="logo">X</div>
+        <div>
+          <div class="title">XXX <span style="color:var(--accent-2)">SHOP</span> — Admin</div>
+          <div class="subtitle">Güçlü. Enerjik. Yönetim paneli.</div>
+        </div>
+      </div>
+
+      <div class="rightBtns">
+        <button class="btn ghost" id="openSiteBtn">Siteyi Aç</button>
+      </div>
+    </header>
+
+    <!-- MAIN AREA -->
+    <main>
+      <!-- LOGIN SCREEN (shown until admin logs in) -->
+      <div id="loginArea" class="loginFull">
+        <div class="loginCard panel">
+          <div class="loginLeft">
+            <h2 style="margin:0 0 6px 0">Admin Girişi</h2>
+            <div class="hint">Panele erişmek için lütfen admin bilgilerinizi girin.</div>
+            <div style="margin-top:12px">
+              <label class="mutedSmall">Kullanıcı adı</label>
+              <input id="adminUser" type="text" placeholder="Kullanıcı adı" />
+            </div>
+            <div>
+              <label class="mutedSmall">Şifre</label>
+              <input id="adminPass" type="password" placeholder="Şifre" />
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+              <button id="adminLoginBtn" class="btn primary">Giriş</button>
+            </div>
+            <div id="loginMsg" class="hint" style="margin-top:8px">Giriş bilgi: kullanıcı <strong>4xeBdv63Xfkaf</strong> — şifre <strong>6CXkfma6fK82</strong></div>
+          </div>
+
+          <div class="loginRight">
+            <div style="text-align:center">
+              <div style="font-weight:800;font-size:18px">Hızlı Admin</div>
+              <div class="mutedSmall" style="margin-top:6px">Panel açıldığında sol menüyle hesapları yönetebilirsin.</div>
+            </div>
+            <div style="width:100%; margin-top:12px">
+              <div style="display:flex;gap:8px">
+                <div style="flex:1" class="panel">
+                  <div style="font-weight:800">Aktif</div>
+                  <div id="quickActiveCount" class="mutedSmall">0</div>
+                </div>
+                <div style="flex:1" class="panel">
+                  <div style="font-weight:800">Devre Dışı</div>
+                  <div id="quickDisabledCount" class="mutedSmall">0</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:12px; width:100%">
+              <div class="panel" style="text-align:center">
+                <div style="font-weight:800">Enerjik Arka Plan</div>
+                <div class="mutedSmall" style="margin-top:6px">Partiküller ve parıltılar aktif</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL (hidden until login) -->
+      <div id="panelArea" class="container hidden panelReveal" style="padding-top:22px; padding-bottom:22px">
+        <!-- LEFT: categories + lists -->
+        <aside class="panel">
+          <div class="menuTitle">Kategoriler</div>
+          <div class="leftMenu" style="margin-bottom:12px">
+            <div id="btnActive" class="menuBtn active" data-mode="active">✅ Aktif Hesaplar</div>
+            <div id="btnDisabled" class="menuBtn" data-mode="disabled">⛔ Devre Dışı Hesaplar</div>
+          </div>
+
+          <div style="margin-top:12px" class="menuTitle">Ara</div>
+          <div class="searchRow">
+            <input id="searchBox" type="text" placeholder="Kullanıcı adı / tarih / hakkında ara..." />
+            <button id="refreshBtn" class="btn ghost">Yenile</button>
+          </div>
+
+          <div style="margin-top:12px" class="menuTitle">Hesap Listesi</div>
+          <div id="listHolder" class="list" aria-live="polite"></div>
+
+          <div style="margin-top:12px" class="menuTitle">Devre Dışı Hesaplar</div>
+          <div id="disabledHolder" class="disabledList"></div>
+        </aside>
+
+        <!-- CENTER: list & info -->
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0">Seçili Kategorinin Hesapları</h3>
+              <div id="countLabel" class="mutedSmall">0 hesap gösteriliyor</div>
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="mutedSmall">Çıkış: </div>
+              <button id="logoutBtn" class="btn ghost">Çıkış</button>
+            </div>
+          </div>
+
+          <div id="centerList" class="list"></div>
+        </section>
+
+        <!-- RIGHT: detail panel -->
+        <aside class="panel">
+          <div id="detailPanel" class="detailBox">
+            <div id="noSel" class="fadeIn">
+              <h4 style="margin:0">Hesap seçiniz</h4>
+              <div class="mutedSmall" style="margin-top:8px">Soldaki listeden bir kullanıcıya tıklayın, detaylar burada açılacak.</div>
+            </div>
+
+            <div id="selPanel" class="hidden slideInRight">
+              <div class="detailHeader">
+                <img id="selAvatar" src="https://via.placeholder.com/80/6da9ff/052733?text=U" alt="avatar" />
+                <div style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div>
+                      <h3 id="selUsername" style="margin:0">username</h3>
+                      <div id="selJoined" class="mutedSmall">Üyelik: —</div>
+                    </div>
+                    <div style="text-align:right">
+                      <div id="selBalance" class="tag">0 ₺</div>
+                    </div>
+                  </div>
+
+                  <div class="detailTags" id="selTags"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="font-weight:700">Şifre</div>
+                <div id="selPassword" class="mutedSmall" style="margin-top:6px; word-break:break-all"></div>
+              </div>
+
+              <div>
+                <div style="font-weight:700">Hakkımda</div>
+                <div id="selAbout" class="mutedSmall" style="margin-top:6px"></div>
+              </div>
+
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+                <button id="restoreBtn" class="btn" style="display:none; background: linear-gradient(180deg,var(--ok),#65e09a); color:#012a10">Geri Al</button>
+                <button id="deleteBtn" class="btn" style="background: linear-gradient(180deg,var(--danger),#ff8b8b); color:#fff">Hesabı Sil</button>
+              </div>
+
+              <div id="auditInfo" class="mutedSmall" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  /* ----------------------------
+     Admin panel JS (single-file)
+     - single admin login
+     - active / disabled lists
+     - search, delete (move to disabled), restore
+     - animations + particle bg
+     ---------------------------- */
+
+  (function(){
+    // Admin credentials
+    const ADMIN_USER = '4xeBdv63Xfkaf';
+    const ADMIN_PASS = '6CXkfma6fK82';
+
+    // localStorage helpers
+    const DB = {
+      users(){ return JSON.parse(localStorage.getItem('xxx_users') || '[]') },
+      saveUsers(u){ localStorage.setItem('xxx_users', JSON.stringify(u)) },
+      disabled(){ return JSON.parse(localStorage.getItem('xxx_disabled_users') || '[]') },
+      saveDisabled(d){ localStorage.setItem('xxx_disabled_users', JSON.stringify(d)) }
+    };
+
+    // seed demo users if empty
+    if(DB.users().length === 0){
+      DB.saveUsers([
+        { username:'demoUser', password:'demo123', about:'Demo kullanıcı — test account', photo:'', balance: 10.5, joined: new Date().toLocaleString() },
+        { username:'ali', password:'ali123', about:'Satıcı - kaliteli ürünler', photo:'', balance: 50, joined: new Date().toLocaleString() },
+        { username:'mehmet', password:'m123456', about:'Uzun süreli müşteri', photo:'', balance: 120.75, joined: new Date().toLocaleString() },
+        { username:'selin', password:'s3lin!', about:'Yeni satıcı', photo:'', balance: 0, joined: new Date().toLocaleString() }
+      ]);
+    }
+
+    // UI refs
+    const loginArea = document.getElementById('loginArea');
+    const adminUser = document.getElementById('adminUser');
+    const adminPass = document.getElementById('adminPass');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const loginMsg = document.getElementById('loginMsg');
+
+    const panelArea = document.getElementById('panelArea');
+    const btnActive = document.getElementById('btnActive');
+    const btnDisabled = document.getElementById('btnDisabled');
+    const searchBox = document.getElementById('searchBox');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const listHolder = document.getElementById('listHolder');
+    const disabledHolder = document.getElementById('disabledHolder');
+    const centerList = document.getElementById('centerList');
+    const countLabel = document.getElementById('countLabel');
+    const quickActiveCount = document.getElementById('quickActiveCount');
+    const quickDisabledCount = document.getElementById('quickDisabledCount');
+    const openSiteBtn = document.getElementById('openSiteBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // detail refs
+    const noSel = document.getElementById('noSel');
+    const selPanel = document.getElementById('selPanel');
+    const selAvatar = document.getElementById('selAvatar');
+    const selUsername = document.getElementById('selUsername');
+    const selJoined = document.getElementById('selJoined');
+    const selBalance = document.getElementById('selBalance');
+    const selTags = document.getElementById('selTags');
+    const selPassword = document.getElementById('selPassword');
+    const selAbout = document.getElementById('selAbout');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const restoreBtn = document.getElementById('restoreBtn');
+    const auditInfo = document.getElementById('auditInfo');
+
+    let mode = 'active'; // active | disabled
+    let selectedUser = null;
+
+    // login handler
+    adminLoginBtn.addEventListener('click', ()=> {
+      const u = adminUser.value.trim();
+      const p = adminPass.value.trim();
+      if(u === ADMIN_USER && p === ADMIN_PASS){
+        // animate reveal
+        loginArea.style.display = 'none';
+        panelArea.classList.remove('hidden');
+        panelArea.classList.add('panelReveal');
+        renderAll();
+      } else {
+        loginMsg.textContent = 'Kullanıcı adı veya şifre yanlış.';
+        loginMsg.style.color = 'var(--danger)';
+        setTimeout(()=> { loginMsg.textContent = 'Giriş bilgi: kullanıcı 4xeBdv63Xfkaf — şifre 6CXkfma6fK82'; loginMsg.style.color=''; }, 2200);
+      }
+    });
+
+    // category buttons
+    btnActive.addEventListener('click', ()=> { setMode('active'); });
+    btnDisabled.addEventListener('click', ()=> { setMode('disabled'); });
+
+    function setMode(m){
+      mode = m;
+      if(m === 'active'){
+        btnActive.classList.add('active');
+        btnDisabled.classList.remove('active');
+      } else {
+        btnActive.classList.remove('active');
+        btnDisabled.classList.add('active');
+      }
+      renderCenterList();
+      renderLeftList();
+    }
+
+    // render helpers
+    function renderAll(){
+      renderLeftList();
+      renderDisabledList();
+      renderCenterList();
+      updateQuickCounts();
+    }
+
+    function renderLeftList(){
+      // shows the main listHolder (short view) for the current mode
+      const q = searchBox.value.trim().toLowerCase();
+      const users = DB.users().slice().reverse().filter(u => {
+        if(q === '') return true;
+        return (u.username||'').toLowerCase().includes(q) || (u.about||'').toLowerCase().includes(q) || (u.joined||'').toLowerCase().includes(q);
+      });
+      listHolder.innerHTML = '';
+      users.forEach(u=>{
+        const el = document.createElement('div');
+        el.className = 'userItem fadeIn';
+        el.innerHTML = `<div class="userMeta"><div class="avatar">${escapeInitial(u.username)}</div><div style="margin-left:8px"><div class="uName">${u.username}</div><div class="uSmall">${u.joined||''}</div></div></div><div><button class="btn ghost" data-view="${u.username}">Özellikler</button></div>`;
+        listHolder.appendChild(el);
+        el.querySelector('[data-view]').addEventListener('click', ()=> openDetail(u.username));
+      });
+    }
+
+    function renderDisabledList(){
+      const q = searchBox.value.trim().toLowerCase();
+      const disabled = DB.disabled().slice().reverse().filter(u => {
+        if(q === '') return true;
+        return (u.username||'').toLowerCase().includes(q) || (u.about||'').toLowerCase().includes(q) || (u.joined||'').toLowerCase().includes(q);
+      });
+      disabledHolder.innerHTML = '';
+      disabled.forEach(u=>{
+        const div = document.createElement('div');
+        div.className = 'disabledRow fadeIn';
+        div.innerHTML = `<div><strong>${u.username}</strong><div class="uSmall">${u.joined||''}</div></div><div><button class="btn" data-restore="${u.username}">Geri Al</button></div>`;
+        disabledHolder.appendChild(div);
+        div.querySelector('[data-restore]').addEventListener('click', ()=> restoreAccount(u.username));
+      });
+      quickDisabledCount.textContent = disabled.length;
+    }
+
+    function renderCenterList(){
+      const q = searchBox.value.trim().toLowerCase();
+      centerList.innerHTML = '';
+      let arr = mode === 'active' ? DB.users().slice().reverse() : DB.disabled().slice().reverse();
+      const filtered = arr.filter(u => {
+        if(q === '') return true;
+        return (u.username||'').toLowerCase().includes(q) || (u.about||'').toLowerCase().includes(q) || (u.joined||'').toLowerCase().includes(q);
+      });
+      countLabel.textContent = filtered.length + ' hesap gösteriliyor';
+      filtered.forEach(u=>{
+        const r = document.createElement('div');
+        r.className = 'userItem fadeIn';
+        r.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><div class="avatar">${escapeInitial(u.username)}</div><div><div class="uName">${u.username}</div><div class="uSmall">${u.about || ''}</div></div></div><div style="text-align:right"><div class="uSmall">${u.joined||''}</div><div style="margin-top:6px"><button class="btn ghost" data-view="${u.username}">Aç</button></div></div>`;
+        centerList.appendChild(r);
+        r.querySelector('[data-view]').addEventListener('click', ()=> openDetailFromList(u.username, mode));
+      });
+      updateQuickCounts();
+    }
+
+    // open detail (from listHolder)
+    function openDetail(username){
+      const u = DB.users().find(x=>x.username === username);
+      if(!u) return alert('Kullanıcı bulunamadı.');
+      selectedUser = u;
+      showSelected(u, false);
+    }
+
+    // open detail from center list (specify mode)
+    function openDetailFromList(username, fromMode){
+      const u = (fromMode === 'active' ? DB.users() : DB.disabled()).find(x=>x.username === username);
+      if(!u) return alert('Kullanıcı bulunamadı.');
+      selectedUser = u;
+      showSelected(u, fromMode === 'disabled');
+    }
+
+    // display selected info
+    function showSelected(userObj, isDisabled){
+      noSel.classList.add('hidden');
+      selPanel.classList.remove('hidden');
+      // animate
+      selPanel.classList.add('slideInRight');
+      setTimeout(()=> selPanel.classList.remove('slideInRight'), 400);
+
+      selAvatar.src = userObj.photo || 'https://via.placeholder.com/80/6da9ff/052733?text=' + encodeURIComponent(escapeInitial(userObj.username));
+      selUsername.textContent = userObj.username;
+      selJoined.textContent = 'Üyelik: ' + (userObj.joined || '—');
+      selBalance.textContent = (userObj.balance || 0) + ' ₺';
+      selPassword.textContent = userObj.password || '—';
+      selAbout.textContent = userObj.about || '—';
+      selTags.innerHTML = '';
+      // example tags
+      const t1 = document.createElement('div'); t1.className='tag'; t1.textContent = userObj.username.length > 12 ? 'uzun-isim' : 'normal';
+      const t2 = document.createElement('div'); t2.className='tag'; t2.textContent = userObj.balance > 0 ? 'bakiye' : 'bakiye-yok';
+      selTags.appendChild(t1); selTags.appendChild(t2);
+
+      // buttons
+      if(isDisabled){
+        deleteBtn.style.display = 'none';
+        restoreBtn.style.display = 'inline-block';
+        restoreBtn.onclick = ()=> { restoreAccount(userObj.username); };
+      } else {
+        deleteBtn.style.display = 'inline-block';
+        restoreBtn.style.display = 'none';
+        deleteBtn.onclick = ()=> { disableAccount(userObj.username); };
+      }
+
+      auditInfo.textContent = `Son güncelleme: ${new Date().toLocaleString()}`;
+    }
+
+    // actions
+    function disableAccount(username){
+      if(!confirm(`${username} hesabını devre dışı bırakmak istiyor musunuz?`)) return;
+      const users = DB.users().filter(x => x.username !== username);
+      const found = DB.users().find(x => x.username === username);
+      if(found){
+        const disabled = DB.disabled(); disabled.push(found);
+        DB.saveDisabled(disabled);
+        DB.saveUsers(users);
+        selectedUser = null;
+        selPanel.classList.add('hidden');
+        noSel.classList.remove('hidden');
+        renderAll();
+      } else {
+        alert('Hesap bulunamadı.');
+      }
+    }
+
+    function restoreAccount(username){
+      if(!confirm(`${username} hesabını geri almak istiyor musunuz?`)) return;
+      const disabled = DB.disabled().filter(x => x.username !== username);
+      const found = DB.disabled().find(x => x.username === username);
+      if(found){
+        const users = DB.users(); users.push(found);
+        DB.saveUsers(users);
+        DB.saveDisabled(disabled);
+        selectedUser = null;
+        selPanel.classList.add('hidden');
+        noSel.classList.remove('hidden');
+        renderAll();
+      } else {
+        alert('Hesap bulunamadı.');
+      }
+    }
+
+    // helpers
+    function updateQuickCounts(){
+      quickActiveCount.textContent = DB.users().length;
+      quickDisabledCount.textContent = DB.disabled().length;
+    }
+
+    function escapeInitial(str){
+      if(!str) return 'U';
+      return (str[0] || 'U').toUpperCase();
+    }
+
+    // search and refresh handlers
+    searchBox.addEventListener('input', ()=> { renderCenterList(); renderLeftList(); });
+    refreshBtn.addEventListener('click', ()=> { renderAll(); searchBox.value=''; });
+
+    // open site button
+    openSiteBtn.addEventListener('click', ()=> {
+      window.open('index.html', '_blank');
+    });
+
+    logoutBtn.addEventListener('click', ()=> {
+      if(!confirm('Çıkış yapmak istediğinizden emin misiniz?')) return;
+      // hide panel, show login view
+      panelArea.classList.add('hidden');
+      loginArea.style.display = '';
+      // reset fields
+      adminUser.value = ''; adminPass.value = '';
+      noSel.classList.remove('hidden');
+      selPanel.classList.add('hidden');
+    });
+
+    // initial mode
+    setMode('active');
+
+    // initial render counts
+    renderAll();
+
+    /* --------------- Particle background (energetic) --------------- */
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = innerWidth;
+    let H = canvas.height = innerHeight;
+    const particles = [];
+    const PARTICLE_COUNT = Math.floor((W*H)/90000); // scalable
+
+    function rand(min,max){ return Math.random()*(max-min)+min; }
+
+    function initParticles(){
+      particles.length = 0;
+      const count = Math.max(60, PARTICLE_COUNT);
+      for(let i=0;i<count;i++){
+        particles.push({
+          x: rand(0,W),
+          y: rand(0,H),
+          vx: rand(-0.15,0.15),
+          vy: rand(-0.2,0.2),
+          size: rand(0.6,2.8),
+          life: rand(60,200),
+          t: Math.random()*Math.PI*2,
+          glow: rand(0.06,0.28)
+        });
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      // subtle gradient overlay
+      const g = ctx.createLinearGradient(0,0,W,H);
+      g.addColorStop(0, 'rgba(10,18,30,0.09)');
+      g.addColorStop(1, 'rgba(4,8,14,0.18)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,W,H);
+
+      particles.forEach(p=>{
+        p.x += p.vx;
+        p.y += p.vy;
+        p.t += 0.0025;
+        // wrap
+        if(p.x < -50) p.x = W + 50;
+        if(p.x > W + 50) p.x = -50;
+        if(p.y < -50) p.y = H + 50;
+        if(p.y > H + 50) p.y = -50;
+
+        // glow
+        const rad = p.size + Math.sin(p.t)*0.6;
+        const r = Math.max(0.3, rad);
+        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r*14);
+        gradient.addColorStop(0, `rgba(77,198,255,${0.18 * p.glow})`);
+        gradient.addColorStop(0.3, `rgba(77,198,255,${0.10 * p.glow})`);
+        gradient.addColorStop(1, 'rgba(77,198,255,0)');
+        ctx.beginPath();
+        ctx.fillStyle = gradient;
+        ctx.arc(p.x, p.y, r*14, 0, Math.PI*2);
+        ctx.fill();
+
+        // core dot
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255,255,255,${0.6 * p.glow})`;
+        ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+        ctx.fill();
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    function onResize(){
+      W = canvas.width = innerWidth;
+      H = canvas.height = innerHeight;
+      initParticles();
+    }
+    window.addEventListener('resize', onResize);
+    initParticles();
+    draw();
+
+  })();
+  </script>
+</body>
+</html>
